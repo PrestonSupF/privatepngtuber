@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PNGtuber Studio — GitHub Pages Ready</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Custom range slider styling for sleek streamer controls */
+    input[type='range'] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type='range']::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+    }
+    input[type='range']::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #a855f7;
+      border: 2px solid #ffffff;
+      margin-top: -5px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+    input[type='range']::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+      background: #c084fc;
+    }
+
+    /* Classic PNGtuber hop animation */
+    @keyframes pngHop {
+      0% {
+        transform: translateY(0) scale(1);
+      }
+      45% {
+        transform: translateY(calc(var(--bounce-height, -18px))) scale(1.03, 0.98);
+      }
+      100% {
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .animate-png-hop {
+      animation: pngHop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Subtle idle breathing motion */
+    @keyframes idleBreathe {
+      0%, 100% {
+        transform: translateY(0px) scaleY(1);
+      }
+      50% {
+        transform: translateY(-3px) scaleY(1.008);
+      }
+    }
+
+    .animate-idle-breathe {
+      animation: idleBreathe 3.2s ease-in-out infinite;
+    }
+
+    /* Custom subtle scrollbar for control drawer */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body id="app-body" class="min-h-screen w-full overflow-x-hidden bg-slate-950 text-slate-100 font-sans transition-colors duration-200 select-none">
+
+  <!-- Main Stage Container -->
+  <div id="stage-container" class="relative min-h-screen w-full flex flex-col items-center justify-center p-4 sm:p-8">
+
+    <!-- Top Floating Action Bar (Hidden in OBS Clean Mode) -->
+    <header id="top-bar" class="fixed top-4 left-4 right-4 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none transition-opacity duration-200">
+      <!-- Brand & Status Pill -->
+      <div class="pointer-events-auto flex items-center gap-2.5 bg-slate-900/85 backdrop-blur-md border border-slate-800/90 px-3.5 py-2 rounded-2xl shadow-xl">
+        <div class="w-2.5 h-2.5 rounded-full bg-purple-500 animate-pulse" id="header-dot"></div>
+        <span class="font-semibold text-sm tracking-tight text-white">PNGtuber Studio</span>
+        <span id="state-badge" class="text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700/70">
+          IDLE
+        </span>
+      </div>
+
+      <!-- Quick Controls -->
+      <div class="pointer-events-auto flex items-center gap-2">
+        <button id="quick-mic-btn" type="button" class="flex items-center gap-2 bg-purple-600 hover:bg-purple-500 active:scale-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-lg shadow-purple-950/40 transition-all">
+          <svg id="mic-icon-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 006-6v-1.5m-6 7.5a6 6 0 01-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 01-3-3V4.5a3 3 0 116 0v8.25a3 3 0 01-3 3z" />
+          </svg>
+          <span id="quick-mic-label">Start Mic</span>
+        </button>
+
+        <button id="obs-mode-btn" type="button" title="Hide UI for OBS Capture (Shortcut: H)" class="flex items-center gap-1.5 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl shadow-lg transition-all">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+          </svg>
+          <span class="hidden sm:inline">OBS Clean Mode</span>
+          <kbd class="hidden md:inline-block text-[10px] font-mono bg-slate-800 text-slate-400 px-1.5 py-0.5 rounded border border-slate-700">H</kbd>
+        </button>
+
+        <button id="toggle-panel-btn" type="button" class="flex items-center gap-1.5 bg-slate-900/85 hover:bg-slate-800 backdrop-blur-md border border-slate-700/80 text-slate-200 text-xs sm:text-sm font-medium px-3 py-2 rounded-xl shadow-lg transition-all">
+          <svg class="w-4 h-4 text-purple-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+          </svg>
+          <span id="panel-btn-text">Controls</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Subtle Restore Hint Toast when UI is hidden -->
+    <div id="obs-restore-hint" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-40 hidden bg-slate-900/90 backdrop-blur-md border border-slate-700 text-slate-200 text-xs px-4 py-2 rounded-full shadow-2xl pointer-events-none transition-opacity duration-300">
+      Press <kbd class="font-mono bg-slate-800 px-1.5 py-0.5 rounded border border-slate-600 text-purple-300">H</kbd> or double-click anywhere to restore controls
+    </div>
+
+    <!-- Custom Notification Banner (Replaces alert/confirm) -->
+    <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden max-w-md w-[92%] bg-slate-900/95 backdrop-blur-md border border-slate-700 text-slate-100 px-4 py-3 rounded-2xl shadow-2xl flex items-center justify-between gap-3 transition-all">
+      <div class="flex items-center gap-2.5 text-xs sm:text-sm">
+        <span id="toast-icon" class="text-purple-400 font-bold">●</span>
+        <span id="toast-message">Notification message</span>
+      </div>
+      <button id="toast-close" type="button" class="text-slate-400 hover:text-white text-xs font-mono px-2 py-1 rounded-lg bg-slate-800">✕</button>
+    </div>
+
+    <!-- Avatar Display Stage -->
+    <main class="flex flex-col items-center justify-center w-full max-w-2xl my-auto pt-12 pb-6">
+      <div id="avatar-wrapper" class="relative flex items-center justify-center transition-transform duration-150 ease-out" style="--bounce-height: -18px;">
+        <!-- Idle State Image (./image1.png) -->
+        <img
+          id="img-idle"
+          src="./image1.png"
+          alt="PNGtuber Idle State"
+          class="max-h-[62vh] sm:max-h-[68vh] w-auto max-w-[88vw] object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)] animate-idle-breathe select-none pointer-events-none"
+        />
+
+        <!-- Speaking State Image (./image2.png) -->
+        <img
+          id="img-speaking"
+          src="./image2.png"
+          alt="PNGtuber Speaking State"
+          class="hidden max-h-[62vh] sm:max-h-[68vh] w-auto max-w-[88vw] object-contain drop-shadow-[0_14px_28px_rgba(0,0,0,0.45)] select-none pointer-events-none"
+        />
+
+        <!-- Fallback Built-In SVG Avatar (Shown automatically if ./image1.png or ./image2.png are missing) -->
+        <div id="fallback-svg-container" class="hidden flex flex-col items-center justify-center">
+          <!-- Idle Built-In Character SVG -->
+          <svg id="svg-idle" class="w-64 h-64 sm:w-80 sm:h-80 drop-shadow-[0_16px_30px_rgba(0,0,0,0.5)] animate-idle-breathe" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bodyGrad1" x1="160" y1="60" x2="160" y2="290" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#8B5CF6" />
+                <stop offset="100%" stop-color="#4C1D95" />
+              </linearGradient>
+              <linearGradient id="visorGrad1" x1="90" y1="115" x2="230" y2="185" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0F172A" />
+                <stop offset="100%" stop-color="#1E293B" />
+              </linearGradient>
+            </defs>
+            <!-- Cat/Fox Tech Ears -->
+            <path d="M78 112L58 46L122 82Z" fill="#7C3AED" stroke="#C4B5FD" stroke-width="4" stroke-linejoin="round" />
+            <path d="M242 112L262 46L198 82Z" fill="#7C3AED" stroke="#C4B5FD" stroke-width="4" stroke-linejoin="round" />
+            <path d="M84 102L71 62L110 85Z" fill="#DDD6FE" />
+            <path d="M236 102L249 62L210 85Z" fill="#DDD6FE" />
+            <!-- Shoulders / Torso -->
+            <path d="M85 288C85 242 118 222 160 222C202 222 235 242 235 288" fill="url(#bodyGrad1)" stroke="#C4B5FD" stroke-width="4" stroke-linecap="round" />
+            <!-- Head -->
+            <rect x="68" y="76" width="184" height="156" rx="74" fill="url(#bodyGrad1)" stroke="#C4B5FD" stroke-width="4" />
+            <!-- Screen Visor -->
+            <rect x="88" y="106" width="144" height="96" rx="44" fill="url(#visorGrad1)" stroke="#38BDF8" stroke-width="3" />
+            <!-- Calm Eyes (Idle) -->
+            <ellipse cx="128" cy="146" rx="11" ry="13" fill="#38BDF8" />
+            <circle cx="131" cy="142" r="4" fill="#FFFFFF" />
+            <ellipse cx="192" cy="146" rx="11" ry="13" fill="#38BDF8" />
+            <circle cx="195" cy="142" r="4" fill="#FFFFFF" />
+            <!-- Blush -->
+            <ellipse cx="110" cy="166" rx="9" ry="5" fill="#F472B6" fill-opacity="0.55" />
+            <ellipse cx="210" cy="166" rx="9" ry="5" fill="#F472B6" fill-opacity="0.55" />
+            <!-- Closed Calm Mouth (Idle) -->
+            <path d="M148 172Q160 180 172 172" stroke="#38BDF8" stroke-width="4.5" stroke-linecap="round" fill="none" />
+            <!-- Headset Mic Boom -->
+            <path d="M68 154C52 154 50 184 96 186" stroke="#94A3B8" stroke-width="5" stroke-linecap="round" fill="none" />
+            <circle cx="100" cy="186" r="7" fill="#38BDF8" stroke="#0F172A" stroke-width="2" />
+          </svg>
+
+          <!-- Speaking Built-In Character SVG -->
+          <svg id="svg-speaking" class="hidden w-64 h-64 sm:w-80 sm:h-80 drop-shadow-[0_16px_30px_rgba(168,85,247,0.45)]" viewBox="0 0 320 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bodyGrad2" x1="160" y1="60" x2="160" y2="290" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#A855F7" />
+                <stop offset="100%" stop-color="#581C87" />
+              </linearGradient>
+              <linearGradient id="visorGrad2" x1="90" y1="115" x2="230" y2="185" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#0F172A" />
+                <stop offset="100%" stop-color="#1E1B4B" />
+              </linearGradient>
+            </defs>
+            <!-- Cat/Fox Tech Ears (Slightly perked) -->
+            <path d="M76 110L52 38L122 80Z" fill="#9333EA" stroke="#E9D5FF" stroke-width="4" stroke-linejoin="round" />
+            <path d="M244 110L268 38L198 80Z" fill="#9333EA" stroke="#E9D5FF" stroke-width="4" stroke-linejoin="round" />
+            <path d="M83 100L66 55L110 83Z" fill="#F3E8FF" />
+            <path d="M237 100L254 55L210 83Z" fill="#F3E8FF" />
+            <!-- Shoulders / Torso -->
+            <path d="M85 288C85 242 118 222 160 222C202 222 235 242 235 288" fill="url(#bodyGrad2)" stroke="#E9D5FF" stroke-width="4" stroke-linecap="round" />
+            <!-- Head -->
+            <rect x="68" y="74" width="184" height="156" rx="74" fill="url(#bodyGrad2)" stroke="#E9D5FF" stroke-width="4" />
+            <!-- Screen Visor -->
+            <rect x="88" y="104" width="144" height="96" rx="44" fill="url(#visorGrad2)" stroke="#34D399" stroke-width="3.5" />
+            <!-- Happy Expressive Eyes (Speaking) -->
+            <path d="M116 148Q128 134 140 148" stroke="#34D399" stroke-width="5.5" stroke-linecap="round" fill="none" />
+            <path d="M180 148Q192 134 204 148" stroke="#34D399" stroke-width="5.5" stroke-linecap="round" fill="none" />
+            <!-- Brighter Blush -->
+            <ellipse cx="108" cy="164" rx="10" ry="6" fill="#F472B6" fill-opacity="0.8" />
+            <ellipse cx="212" cy="164" rx="10" ry="6" fill="#F472B6" fill-opacity="0.8" />
+            <!-- Open Animated Mouth (Speaking) -->
+            <path d="M142 166H178C178 184 170 192 160 192C150 192 142 184 142 166Z" fill="#34D399" />
+            <path d="M149 182C153 178 167 178 171 182C168 188 164 190 160 190C156 190 152 188 149 182Z" fill="#F43F5E" />
+            <!-- Sound Wave Sparks -->
+            <path d="M244 134L258 126M248 152H264M244 170L258 178" stroke="#34D399" stroke-width="3.5" stroke-linecap="round" />
+            <!-- Headset Mic Boom -->
+            <path d="M68 152C52 152 50 182 96 184" stroke="#CBD5E1" stroke-width="5" stroke-linecap="round" fill="none" />
+            <circle cx="100" cy="184" r="7.5" fill="#34D399" stroke="#0F172A" stroke-width="2" />
+          </svg>
+        </div>
+      </div>
+
+      <!-- Preview Mode Badge (Shown only when image1.png / image2.png fallback is active & UI is visible) -->
+      <div id="preview-badge" class="hidden mt-4 flex items-center gap-2 bg-amber-500/15 border border-amber-400/35 text-amber-200 text-xs px-3.5 py-1.5 rounded-full backdrop-blur-sm shadow-md">
+        <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+        <span>Preview Mode (using built-in avatar; will load <code class="font-mono text-amber-100">image1.png</code> &amp; <code class="font-mono text-amber-100">image2.png</code> on GitHub)</span>
+      </div>
+    </main>
+
+    <!-- Collapsible Control Panel Drawer -->
+    <aside id="control-panel" class="fixed bottom-4 right-4 left-4 sm:left-auto sm:w-[400px] max-h-[82vh] overflow-y-auto z-30 bg-slate-900/92 backdrop-blur-xl border border-slate-800 rounded-3xl p-5 shadow-2xl transition-all duration-200">
+      <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+        <div>
+          <h2 class="text-sm font-bold text-white tracking-tight">Stream &amp; Audio Controls</h2>
+          <p class="text-[11px] text-slate-400">Settings auto-save to your browser</p>
+        </div>
+        <button id="close-panel-btn" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-xl hover:bg-slate-800 transition-colors" title="Minimize panel">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="space-y-5">
+        <!-- 1. Microphone Input Section -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label for="mic-select" class="text-xs font-semibold uppercase tracking-wider text-slate-400">Microphone Source</label>
+            <button id="refresh-mics-btn" type="button" class="text-[11px] text-purple-400 hover:text-purple-300 font-medium">↻ Refresh Devices</button>
+          </div>
+          <div class="flex gap-2">
+            <select id="mic-select" class="w-full bg-slate-950/90 border border-slate-700/80 text-slate-200 text-xs rounded-xl px-3 py-2.5 focus:outline-none focus:border-purple-500">
+              <option value="default">Default Microphone</option>
+            </select>
+          </div>
+        </section>
+
+        <!-- 2. Live Volume Meter & Activation Threshold -->
+        <section class="space-y-2 bg-slate-950/60 border border-slate-800/80 p-3.5 rounded-2xl">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold text-slate-300">Mic Gate Threshold</span>
+            <span class="font-mono text-purple-300"><span id="threshold-val">18</span>%</span>
+          </div>
+
+          <!-- Visual Volume Meter + Threshold Marker -->
+          <div class="relative w-full h-5 bg-slate-900 rounded-xl overflow-hidden border border-slate-800">
+            <!-- Live Audio Bar -->
+            <div id="volume-bar" class="h-full w-0 bg-gradient-to-r from-emerald-500 via-purple-500 to-pink-500 transition-[width] duration-75 ease-out"></div>
+            <!-- Threshold Line Indicator -->
+            <div id="threshold-marker" class="absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_#fff] pointer-events-none" style="left: 18%;"></div>
+          </div>
+
+          <!-- Threshold Slider -->
+          <input id="threshold-slider" type="range" min="1" max="95" value="18" class="w-full" aria-label="Activation Threshold" />
+          <div class="flex justify-between text-[10px] text-slate-500 font-mono">
+            <span>Sensitive (1%)</span>
+            <span>Noisy Room (95%)</span>
+          </div>
+        </section>
+
+        <!-- 3. Mouth Release Delay & Bounce Animation -->
+        <section class="grid grid-cols-1 gap-3.5 bg-slate-950/60 border border-slate-800/80 p-3.5 rounded-2xl">
+          <!-- Release Delay -->
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-300">Mouth Hold / Release Delay</span>
+              <span class="font-mono text-purple-300"><span id="delay-val">160</span> ms</span>
+            </div>
+            <input id="delay-slider" type="range" min="0" max="800" step="10" value="160" class="w-full" aria-label="Release Delay in milliseconds" />
+            <p class="text-[10px] text-slate-500">Prevents rapid flickering between syllables.</p>
+          </div>
+
+          <hr class="border-slate-800/80" />
+
+          <!-- Speaking Bounce Toggle & Intensity -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label for="bounce-toggle" class="text-xs font-semibold text-slate-300 cursor-pointer">Speaking Hop / Bounce</label>
+              <input id="bounce-toggle" type="checkbox" checked class="w-4 h-4 accent-purple-500 rounded cursor-pointer" />
+            </div>
+            <div id="bounce-intensity-row" class="space-y-1">
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>Bounce Height</span>
+                <span class="font-mono text-purple-300"><span id="bounce-val">18</span> px</span>
+              </div>
+              <input id="bounce-slider" type="range" min="4" max="50" value="18" class="w-full" aria-label="Bounce Intensity" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. OBS Background & Chroma Key Selector -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">OBS Stage Background</span>
+            <span id="bg-label" class="text-[11px] font-mono text-slate-400">Dark Slate</span>
+          </div>
+          <div class="grid grid-cols-5 gap-2">
+            <button type="button" data-bg="#020617" data-name="Dark Slate" class="bg-preset-btn h-9 rounded-xl bg-slate-950 border-2 border-purple-500 text-[10px] font-mono text-slate-300 hover:scale-105 transition-transform">Dark</button>
+            <button type="button" data-bg="transparent" data-name="Transparent" class="bg-preset-btn h-9 rounded-xl border border-slate-700 text-[10px] font-mono text-slate-200 hover:scale-105 transition-transform" style="background-image: repeating-conic-gradient(#1e293b 0% 25%, #0f172a 0% 50%); background-size: 12px 12px;">Alpha</button>
+            <button type="button" data-bg="#00FF00" data-name="Chroma Green" class="bg-preset-btn h-9 rounded-xl bg-[#00FF00] border border-slate-700 text-[10px] font-mono font-bold text-black hover:scale-105 transition-transform">Green</button>
+            <button type="button" data-bg="#0000FF" data-name="Chroma Blue" class="bg-preset-btn h-9 rounded-xl bg-[#0000FF] border border-slate-700 text-[10px] font-mono font-bold text-white hover:scale-105 transition-transform">Blue</button>
+            <label class="h-9 rounded-xl border border-slate-700 bg-slate-800 flex items-center justify-center text-[10px] font-mono text-slate-200 cursor-pointer hover:scale-105 transition-transform overflow-hidden relative" title="Pick Custom Background Color">
+              <span>Custom</span>
+              <input id="custom-bg-picker" type="color" value="#1e1b4b" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer" />
+            </label>
+          </div>
+        </section>
+
+        <!-- 5. Custom Local Sprite Uploader (Instant Testing) -->
+        <section class="space-y-2.5 bg-slate-950/60 border border-slate-800/80 p-3.5 rounded-2xl">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold text-slate-300">Test Custom PNGs Locally</span>
+            <button id="reset-sprites-btn" type="button" class="text-[11px] text-slate-400 hover:text-white underline">Reset to Repo PNGs</button>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex flex-col items-center justify-center gap-1 bg-slate-900 hover:bg-slate-800 border border-dashed border-slate-700 rounded-xl p-2.5 cursor-pointer transition-colors text-center">
+              <span class="text-[11px] font-semibold text-purple-300">Upload Idle</span>
+              <span class="text-[10px] font-mono text-slate-400">image1.png</span>
+              <input id="upload-idle" type="file" accept="image/*" class="hidden" />
+            </label>
+            <label class="flex flex-col items-center justify-center gap-1 bg-slate-900 hover:bg-slate-800 border border-dashed border-slate-700 rounded-xl p-2.5 cursor-pointer transition-colors text-center">
+              <span class="text-[11px] font-semibold text-emerald-300">Upload Speaking</span>
+              <span class="text-[10px] font-mono text-slate-400">image2.png</span>
+              <input id="upload-speaking" type="file" accept="image/*" class="hidden" />
+            </label>
+          </div>
+        </section>
+
+        <!-- 6. GitHub Pages Deployment Guide -->
+        <details class="group bg-slate-950/70 border border-slate-800/90 rounded-2xl p-3.5 text-xs">
+          <summary class="font-semibold text-slate-200 cursor-pointer flex items-center justify-between list-none">
+            <span class="flex items-center gap-2">
+              <svg class="w-4 h-4 text-purple-400" fill="currentColor" viewBox="0 0 24 24">
+                <path fill-rule="evenodd" clip-rule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+              </svg>
+              How to Host on GitHub Pages
+            </span>
+            <span class="text-slate-400 group-open:rotate-180 transition-transform">▼</span>
+          </summary>
+          <ol class="mt-3 space-y-2 text-slate-400 list-decimal list-inside leading-relaxed">
+            <li>Create a new GitHub repository (e.g., <code class="font-mono text-slate-200">my-pngtuber</code>).</li>
+            <li>Save this file as <code class="font-mono text-purple-300">index.html</code> in the root folder.</li>
+            <li>Upload your closed-mouth PNG as <code class="font-mono text-purple-300">image1.png</code> and open-mouth PNG as <code class="font-mono text-purple-300">image2.png</code> in the exact same folder.</li>
+            <li>Go to <strong>Settings → Pages</strong>, select your <code class="font-mono text-slate-200">main</code> branch, and click <strong>Save</strong>.</li>
+            <li>Open your live GitHub Pages URL in a browser or add it as an <strong>OBS Browser Source</strong>!</li>
+          </ol>
+        </details>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    /**
+     * PNGtuber Studio Application Logic
+     * Handles Web Audio API microphone volume detection, image fallback states,
+     * OBS clean mode toggling, and persistent localStorage settings.
+     */
+    (function () {
+      // --- DOM Elements ---
+      const appBody = document.getElementById('app-body');
+      const topBar = document.getElementById('top-bar');
+      const controlPanel = document.getElementById('control-panel');
+      const obsRestoreHint = document.getElementById('obs-restore-hint');
+
+      const quickMicBtn = document.getElementById('quick-mic-btn');
+      const quickMicLabel = document.getElementById('quick-mic-label');
+      const headerDot = document.getElementById('header-dot');
+      const stateBadge = document.getElementById('state-badge');
+
+      const obsModeBtn = document.getElementById('obs-mode-btn');
+      const togglePanelBtn = document.getElementById('toggle-panel-btn');
+      const closePanelBtn = document.getElementById('close-panel-btn');
+
+      const micSelect = document.getElementById('mic-select');
+      const refreshMicsBtn = document.getElementById('refresh-mics-btn');
+
+      const volumeBar = document.getElementById('volume-bar');
+      const thresholdMarker = document.getElementById('threshold-marker');
+      const thresholdSlider = document.getElementById('threshold-slider');
+      const thresholdVal = document.getElementById('threshold-val');
+
+      const delaySlider = document.getElementById('delay-slider');
+      const delayVal = document.getElementById('delay-val');
+
+      const bounceToggle = document.getElementById('bounce-toggle');
+      const bounceSlider = document.getElementById('bounce-slider');
+      const bounceVal = document.getElementById('bounce-val');
+      const bounceIntensityRow = document.getElementById('bounce-intensity-row');
+
+      const bgPresetBtns = document.querySelectorAll('.bg-preset-btn');
+      const customBgPicker = document.getElementById('custom-bg-picker');
+      const bgLabel = document.getElementById('bg-label');
+
+      const avatarWrapper = document.getElementById('avatar-wrapper');
+      const imgIdle = document.getElementById('img-idle');
+      const imgSpeaking = document.getElementById('img-speaking');
+      const fallbackSvgContainer = document.getElementById('fallback-svg-container');
+      const svgIdle = document.getElementById('svg-idle');
+      const svgSpeaking = document.getElementById('svg-speaking');
+      const previewBadge = document.getElementById('preview-badge');
+
+      const uploadIdle = document.getElementById('upload-idle');
+      const uploadSpeaking = document.getElementById('upload-speaking');
+      const resetSpritesBtn = document.getElementById('reset-sprites-btn');
+
+      const toastBanner = document.getElementById('toast-banner');
+      const toastMessage = document.getElementById('toast-message');
+      const toastClose = document.getElementById('toast-close');
+
+      // --- Application State ---
+      const STORAGE_KEY = 'pngtuber_studio_settings_v1';
+      let settings = {
+        threshold: 18,
+        releaseDelay: 160,
+        bounceEnabled: true,
+        bounceHeight: 18,
+        bgColor: '#020617',
+        bgName: 'Dark Slate',
+        deviceId: 'default',
+      };
+
+      let audioContext = null;
+      let analyser = null;
+      let micStream = null;
+      let animationFrameId = null;
+      let isMicActive = false;
+
+      let isSpeaking = false;
+      let lastAboveThresholdTime = 0;
+      let useFallbackSvg = false;
+      let isObsCleanMode = false;
+      let isPanelOpen = true;
+      let toastTimeout = null;
+
+      // --- Utility: Toast Notification (No alert/confirm) ---
+      function showToast(msg, isError = false) {
+        toastMessage.textContent = msg;
+        const toastIcon = document.getElementById('toast-icon');
+        toastIcon.className = isError ? 'text-rose-400 font-bold' : 'text-emerald-400 font-bold';
+        toastBanner.classList.remove('hidden');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toastBanner.classList.add('hidden');
+        }, 4200);
+      }
+
+      toastClose.addEventListener('click', () => {
+        toastBanner.classList.add('hidden');
+      });
+
+      // --- Persistence: Load & Save Settings ---
+      function loadSettings() {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) {
+            settings = { ...settings, ...JSON.parse(saved) };
+          }
+        } catch (err) {
+          console.warn('Could not load saved settings:', err);
+        }
+        applySettingsToUI();
+      }
+
+      function saveSettings() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+        } catch (err) {
+          console.warn('Could not save settings:', err);
+        }
+      }
+
+      function applySettingsToUI() {
+        // Threshold
+        thresholdSlider.value = settings.threshold;
+        thresholdVal.textContent = settings.threshold;
+        thresholdMarker.style.left = `${settings.threshold}%`;
+
+        // Release Delay
+        delaySlider.value = settings.releaseDelay;
+        delayVal.textContent = settings.releaseDelay;
+
+        // Bounce
+        bounceToggle.checked = settings.bounceEnabled;
+        bounceSlider.value = settings.bounceHeight;
+        bounceVal.textContent = settings.bounceHeight;
+        avatarWrapper.style.setProperty('--bounce-height', `-${settings.bounceHeight}px`);
+        bounceIntensityRow.style.opacity = settings.bounceEnabled ? '1' : '0.4';
+        bounceSlider.disabled = !settings.bounceEnabled;
+
+        // Background
+        applyBackground(settings.bgColor, settings.bgName, false);
+      }
+
+      function applyBackground(color, name, shouldSave = true) {
+        settings.bgColor = color;
+        settings.bgName = name || color;
+        bgLabel.textContent = settings.bgName;
+
+        if (color === 'transparent') {
+          appBody.style.backgroundColor = 'transparent';
+          document.documentElement.style.backgroundColor = 'transparent';
+        } else {
+          appBody.style.backgroundColor = color;
+          document.documentElement.style.backgroundColor = color;
+        }
+
+        // Highlight active preset button
+        bgPresetBtns.forEach((btn) => {
+          if (btn.dataset.bg.toLowerCase() === color.toLowerCase()) {
+            btn.classList.add('border-2', 'border-purple-500');
+          } else {
+            btn.classList.remove('border-2', 'border-purple-500');
+          }
+        });
+
+        if (shouldSave) saveSettings();
+      }
+
+      // --- Image Loading & Fallback Handling ---
+      let idleLoadFailed = false;
+      let speakingLoadFailed = false;
+
+      function enableFallbackMode() {
+        useFallbackSvg = true;
+        imgIdle.classList.add('hidden');
+        imgSpeaking.classList.add('hidden');
+        fallbackSvgContainer.classList.remove('hidden');
+        if (!isObsCleanMode) {
+          previewBadge.classList.remove('hidden');
+        }
+        renderAvatarState(isSpeaking, false);
+      }
+
+      function disableFallbackMode() {
+        useFallbackSvg = false;
+        fallbackSvgContainer.classList.add('hidden');
+        previewBadge.classList.add('hidden');
+        renderAvatarState(isSpeaking, false);
+      }
+
+      imgIdle.onerror = function () {
+        idleLoadFailed = true;
+        enableFallbackMode();
+      };
+
+      imgSpeaking.onerror = function () {
+        speakingLoadFailed = true;
+        enableFallbackMode();
+      };
+
+      imgIdle.onload = function () {
+        idleLoadFailed = false;
+        if (!speakingLoadFailed) disableFallbackMode();
+      };
+
+      imgSpeaking.onload = function () {
+        speakingLoadFailed = false;
+        if (!idleLoadFailed) disableFallbackMode();
+      };
+
+      // --- Avatar State Renderer (Idle vs Speaking) ---
+      function renderAvatarState(speaking, triggerBounce = false) {
+        if (speaking) {
+          stateBadge.textContent = 'SPEAKING';
+          stateBadge.className = 'text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+
+          if (useFallbackSvg) {
+            svgIdle.classList.add('hidden');
+            svgSpeaking.classList.remove('hidden');
+          } else {
+            imgIdle.classList.add('hidden');
+            imgSpeaking.classList.remove('hidden');
+          }
+
+          if (triggerBounce && settings.bounceEnabled) {
+            avatarWrapper.classList.remove('animate-png-hop');
+            // Trigger reflow to restart animation cleanly
+            void avatarWrapper.offsetWidth;
+            avatarWrapper.classList.add('animate-png-hop');
+          }
+        } else {
+          stateBadge.textContent = 'IDLE';
+          stateBadge.className = 'text-[11px] font-mono uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700/70';
+
+          if (useFallbackSvg) {
+            svgSpeaking.classList.add('hidden');
+            svgIdle.classList.remove('hidden');
+          } else {
+            imgSpeaking.classList.add('hidden');
+            imgIdle.classList.remove('hidden');
+          }
+        }
+      }
+
+      // --- Custom Local File Upload Handlers ---
+      uploadIdle.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        idleLoadFailed = false;
+        speakingLoadFailed = false;
+        imgIdle.src = url;
+        disableFallbackMode();
+        showToast(`Loaded custom Idle image: ${file.name}`);
+      });
+
+      uploadSpeaking.addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const url = URL.createObjectURL(file);
+        idleLoadFailed = false;
+        speakingLoadFailed = false;
+        imgSpeaking.src = url;
+        disableFallbackMode();
+        showToast(`Loaded custom Speaking image: ${file.name}`);
+      });
+
+      resetSpritesBtn.addEventListener('click', () => {
+        idleLoadFailed = false;
+        speakingLoadFailed = false;
+        imgIdle.src = './image1.png?t=' + Date.now();
+        imgSpeaking.src = './image2.png?t=' + Date.now();
+        showToast('Reset sprites to ./image1.png and ./image2.png');
+      });
+
+      // --- Web Audio API Microphone Detection ---
+      async function populateMicrophones() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+        try {
+          const devices = await navigator.mediaDevices.enumerateDevices();
+          const audioInputs = devices.filter((d) => d.kind === 'audioinput');
+          const currentVal = settings.deviceId || micSelect.value;
+
+          micSelect.innerHTML = '';
+          if (audioInputs.length === 0) {
+            const opt = document.createElement('option');
+            opt.value = 'default';
+            opt.textContent = 'Default Microphone';
+            micSelect.appendChild(opt);
+            return;
+          }
+
+          audioInputs.forEach((device, idx) => {
+            const opt = document.createElement('option');
+            opt.value = device.deviceId;
+            opt.textContent = device.label || `Microphone ${idx + 1}`;
+            micSelect.appendChild(opt);
+          });
+
+          if ([...micSelect.options].some((o) => o.value === currentVal)) {
+            micSelect.value = currentVal;
+          }
+        } catch (err) {
+          console.warn('Error listing audio devices:', err);
+        }
+      }
+
+      async function startMicrophone() {
+        try {
+          stopMicrophone(false);
+
+          const constraints = {
+            audio: settings.deviceId && settings.deviceId !== 'default'
+              ? { deviceId: { exact: settings.deviceId }, echoCancellation: true, noiseSuppression: true }
+              : { echoCancellation: true, noiseSuppression: true },
+            video: false,
+          };
+
+          micStream = await navigator.mediaDevices.getUserMedia(constraints);
+          await populateMicrophones();
+
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          audioContext = new AudioCtx();
+          if (audioContext.state === 'suspended') {
+            await audioContext.resume();
+          }
+
+          const source = audioContext.createMediaStreamSource(micStream);
+          analyser = audioContext.createAnalyser();
+          analyser.fftSize = 512;
+          analyser.smoothingTimeConstant = 0.25;
+          source.connect(analyser);
+
+          isMicActive = true;
+          updateMicButtonUI(true);
+          showToast('Microphone connected! Speak to animate.');
+          monitorAudioLoop();
+        } catch (err) {
+          console.error('Microphone access error:', err);
+          isMicActive = false;
+          updateMicButtonUI(false);
+          showToast('Could not access microphone. Please check browser permissions.', true);
+        }
+      }
+
+      function stopMicrophone(notify = true) {
+        if (animationFrameId) {
+          cancelAnimationFrame(animationFrameId);
+          animationFrameId = null;
+        }
+        if (micStream) {
+          micStream.getTracks().forEach((track) => track.stop());
+          micStream = null;
+        }
+        if (audioContext) {
+          audioContext.close().catch(() => {});
+          audioContext = null;
+        }
+        analyser = null;
+        isMicActive = false;
+        isSpeaking = false;
+        volumeBar.style.width = '0%';
+        renderAvatarState(false, false);
+        updateMicButtonUI(false);
+        if (notify) showToast('Microphone stopped.');
+      }
+
+      function updateMicButtonUI(active) {
+        if (active) {
+          quickMicLabel.textContent = 'Stop Mic';
+          quickMicBtn.className = 'flex items-center gap-2 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-lg shadow-rose-950/40 transition-all';
+          headerDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-ping';
+        } else {
+          quickMicLabel.textContent = 'Start Mic';
+          quickMicBtn.className = 'flex items-center gap-2 bg-purple-600 hover:bg-purple-500 active:scale-95 text-white text-xs sm:text-sm font-semibold px-3.5 py-2 rounded-xl shadow-lg shadow-purple-950/40 transition-all';
+          headerDot.className = 'w-2.5 h-2.5 rounded-full bg-purple-500';
+        }
+      }
+
+      function monitorAudioLoop() {
+        if (!isMicActive || !analyser) return;
+
+        const dataArray = new Uint8Array(analyser.fftSize);
+        analyser.getByteTimeDomainData(dataArray);
+
+        // Calculate Root Mean Square (RMS) volume
+        let sumSquares = 0;
+        for (let i = 0; i < dataArray.length; i++) {
+          const normalized = (dataArray[i] - 128) / 128;
+          sumSquares += normalized * normalized;
+        }
+        const rms = Math.sqrt(sumSquares / dataArray.length);
+
+        // Map RMS to a user-friendly 0 - 100 scale
+        const volumePercent = Math.min(100, Math.round(rms * 320));
+        volumeBar.style.width = `${volumePercent}%`;
+
+        const now = performance.now();
+        if (volumePercent >= settings.threshold) {
+          lastAboveThresholdTime = now;
+          if (!isSpeaking) {
+            isSpeaking = true;
+            renderAvatarState(true, true);
+          }
+        } else {
+          // Hold mouth open until releaseDelay expires
+          if (isSpeaking && now - lastAboveThresholdTime > settings.releaseDelay) {
+            isSpeaking = false;
+            renderAvatarState(false, false);
+          }
+        }
+
+        animationFrameId = requestAnimationFrame(monitorAudioLoop);
+      }
+
+      // --- UI Event Listeners ---
+      quickMicBtn.addEventListener('click', () => {
+        if (isMicActive) {
+          stopMicrophone(true);
+        } else {
+          startMicrophone();
+        }
+      });
+
+      refreshMicsBtn.addEventListener('click', async () => {
+        await populateMicrophones();
+        showToast('Audio device list refreshed.');
+      });
+
+      micSelect.addEventListener('change', (e) => {
+        settings.deviceId = e.target.value;
+        saveSettings();
+        if (isMicActive) {
+          startMicrophone();
+        }
+      });
+
+      thresholdSlider.addEventListener('input', (e) => {
+        settings.threshold = Number(e.target.value);
+        thresholdVal.textContent = settings.threshold;
+        thresholdMarker.style.left = `${settings.threshold}%`;
+        saveSettings();
+      });
+
+      delaySlider.addEventListener('input', (e) => {
+        settings.releaseDelay = Number(e.target.value);
+        delayVal.textContent = settings.releaseDelay;
+        saveSettings();
+      });
+
+      bounceToggle.addEventListener('change', (e) => {
+        settings.bounceEnabled = e.target.checked;
+        bounceIntensityRow.style.opacity = settings.bounceEnabled ? '1' : '0.4';
+        bounceSlider.disabled = !settings.bounceEnabled;
+        saveSettings();
+      });
+
+      bounceSlider.addEventListener('input', (e) => {
+        settings.bounceHeight = Number(e.target.value);
+        bounceVal.textContent = settings.bounceHeight;
+        avatarWrapper.style.setProperty('--bounce-height', `-${settings.bounceHeight}px`);
+        saveSettings();
+      });
+
+      bgPresetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyBackground(btn.dataset.bg, btn.dataset.name, true);
+        });
+      });
+
+      customBgPicker.addEventListener('input', (e) => {
+        applyBackground(e.target.value, e.target.value.toUpperCase(), true);
+      });
+
+      // Toggle Control Drawer
+      function setPanelOpen(open) {
+        isPanelOpen = open;
+        if (isPanelOpen) {
+          controlPanel.classList.remove('hidden');
+        } else {
+          controlPanel.classList.add('hidden');
+        }
+      }
+
+      togglePanelBtn.addEventListener('click', () => setPanelOpen(!isPanelOpen));
+      closePanelBtn.addEventListener('click', () => setPanelOpen(false));
+
+      // Toggle OBS Clean Mode (Hides all UI chrome)
+      function toggleObsCleanMode(forceState) {
+        isObsCleanMode = typeof forceState === 'boolean' ? forceState : !isObsCleanMode;
+        if (isObsCleanMode) {
+          topBar.classList.add('hidden');
+          controlPanel.classList.add('hidden');
+          previewBadge.classList.add('hidden');
+          obsRestoreHint.classList.remove('hidden');
+          setTimeout(() => {
+            obsRestoreHint.classList.add('opacity-0');
+          }, 2600);
+        } else {
+          topBar.classList.remove('hidden');
+          if (isPanelOpen) controlPanel.classList.remove('hidden');
+          if (useFallbackSvg) previewBadge.classList.remove('hidden');
+          obsRestoreHint.classList.add('hidden');
+          obsRestoreHint.classList.remove('opacity-0');
+        }
+      }
+
+      obsModeBtn.addEventListener('click', () => toggleObsCleanMode(true));
+
+      // Keyboard shortcut 'H' to toggle OBS Clean Mode
+      window.addEventListener('keydown', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+        if (e.key.toLowerCase() === 'h') {
+          toggleObsCleanMode();
+        }
+      });
+
+      // Double-click stage to exit OBS Clean Mode easily
+      document.addEventListener('dblclick', () => {
+        if (isObsCleanMode) {
+          toggleObsCleanMode(false);
+        }
+      });
+
+      // --- Initialization ---
+      loadSettings();
+      populateMicrophones();
+    })();
+  </script>
+</body>
+</html>
